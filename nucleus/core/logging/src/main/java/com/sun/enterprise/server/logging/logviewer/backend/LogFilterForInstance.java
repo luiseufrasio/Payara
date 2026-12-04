@@ -68,6 +68,8 @@ import org.glassfish.hk2.api.ServiceLocator;
  */
 public class LogFilterForInstance {
 
+    private static final InstanceLogFileRetriever INSTANCE_COMMAND_RETRIEVER = new InstanceLogFileRetriever();
+
     public File downloadGivenInstanceLogFile(ServiceLocator habitat, Server targetServer, Domain domain, Logger logger,
                                              String instanceName, String domainRoot, String logFileName, String instanceLogFileName)
             throws IOException {
@@ -158,6 +160,10 @@ public class LogFilterForInstance {
                     }
                 }
             }
+        } else if (isRetrievedByInstanceCommand(node)) {
+            // Only the current log file can be retrieved from the instance, whatever logFileName was asked for
+            instanceLogFile = INSTANCE_COMMAND_RETRIEVER.retrieve(habitat, targetServer, node.getType(),
+                    new File(domainRoot + File.separator + "logs" + File.separator + instanceName), logger);
         } else {
             throw new LogViewingNotSupportedException(node.getType());
         }
@@ -330,6 +336,10 @@ public class LogFilterForInstance {
             }
 
 
+        } else if (isRetrievedByInstanceCommand(node)) {
+            // only the current log file can be retrieved from the instance
+            String normalizedDetails = instanceLogFileDetails.replace('\\', '/');
+            instanceLogFileNamesAsString.add(normalizedDetails.substring(normalizedDetails.lastIndexOf('/') + 1));
         } else {
             throw new LogViewingNotSupportedException(node.getType());
         }
@@ -396,6 +406,14 @@ public class LogFilterForInstance {
     }
 
     static boolean isLogViewingSupported(Node node) {
-        return node.isLocal() || "SSH".equals(node.getType());
+        return node.isLocal() || "SSH".equals(node.getType()) || isRetrievedByInstanceCommand(node);
+    }
+
+    /**
+     * Instances on DOCKER nodes, and the TEMP nodes their containers register,
+     * cannot be read over SSH, so their log is fetched from the running instance.
+     */
+    static boolean isRetrievedByInstanceCommand(Node node) {
+        return !node.isLocal() && ("DOCKER".equals(node.getType()) || "TEMP".equals(node.getType()));
     }
 }

@@ -53,6 +53,8 @@ import com.sun.enterprise.config.serverbeans.Server;
 import org.glassfish.hk2.api.ServiceLocator;
 import org.junit.Test;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.logging.Logger;
 
 public class LogFilterForInstanceTest {
@@ -85,42 +87,58 @@ public class LogFilterForInstanceTest {
 
         Node sshNode = node("SSH", false);
         assertTrue(LogFilterForInstance.isLogViewingSupported(sshNode));
-    }
 
-    @Test
-    public void testLogViewingNotSupported() {
-        String[] unSupportedTypes = new String[]{"DOCKER", "TEMP", "CONFIG"};
-        for (String unSupportedType : unSupportedTypes) {
-            Node remoteNode = node(unSupportedType, false);
-            assertFalse("node type " + unSupportedType, LogFilterForInstance.isLogViewingSupported(remoteNode));
+        for (String instanceCommandType : new String[]{"DOCKER", "TEMP"}) {
+            Node remoteNode = node(instanceCommandType, false);
+            assertTrue("node type " + instanceCommandType, LogFilterForInstance.isLogViewingSupported(remoteNode));
+            assertTrue("node type " + instanceCommandType, LogFilterForInstance.isRetrievedByInstanceCommand(remoteNode));
         }
     }
 
     @Test
+    public void testLogViewingNotSupported() {
+        Node remoteConfigNode = node("CONFIG", false);
+        assertFalse(LogFilterForInstance.isLogViewingSupported(remoteConfigNode));
+        assertFalse(LogFilterForInstance.isRetrievedByInstanceCommand(remoteConfigNode));
+    }
+
+    @Test
     public void testDownloadGivenInstanceLogFile() {
-        Node dockerNode = node("DOCKER", false);
+        Node remoteConfigNode = node("CONFIG", false);
 
         LogViewingNotSupportedException exception = assertThrows(LogViewingNotSupportedException.class,
                 () -> new LogFilterForInstance().downloadGivenInstanceLogFile(
                         mock(ServiceLocator.class),
-                        serverOn("dockernode"),
-                        domainWith("dockernode", dockerNode),
+                        serverOn("confignode"),
+                        domainWith("confignode", remoteConfigNode),
                         Logger.getLogger("test"),
-                        "dockerinst1", "/tmp", "server.log", "server.log"));
+                        "configinst1", "/tmp", "server.log", "server.log"));
 
-        assertEquals("DOCKER", exception.getNodeType());
+        assertEquals("CONFIG", exception.getNodeType());
     }
 
     @Test
     public void testGetInstanceLogFileNames() {
-        Node dockerNode = node("DOCKER", false);
+        Node remoteConfigNode = node("CONFIG", false);
         LogViewingNotSupportedException exception = assertThrows(LogViewingNotSupportedException.class,
                 () -> new LogFilterForInstance().getInstanceLogFileNames(
                         mock(ServiceLocator.class),
-                        serverOn("dockernode"),
-                        domainWith("dockernode", dockerNode),
+                        serverOn("confignode"),
+                        domainWith("confignode", remoteConfigNode),
                         Logger.getLogger("test"),
-                        "dockerinst1", "server.log"));
-        assertEquals("DOCKER", exception.getNodeType());
+                        "configinst1", "server.log"));
+        assertEquals("CONFIG", exception.getNodeType());
+    }
+
+    @Test
+    public void testGetInstanceLogFileNamesForDockerNode() throws Exception {
+        Node dockerNode = node("DOCKER", false);
+        List<String> names = new LogFilterForInstance().getInstanceLogFileNames(
+                mock(ServiceLocator.class),
+                serverOn("dockernode"),
+                domainWith("dockernode", dockerNode),
+                Logger.getLogger("test"),
+                "dockerinst1", "${com.sun.aas.instanceRoot}/logs/server.log");
+        assertEquals(Collections.singletonList("server.log"), names);
     }
 }

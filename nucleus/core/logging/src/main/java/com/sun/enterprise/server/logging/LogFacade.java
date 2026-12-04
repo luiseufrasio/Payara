@@ -123,4 +123,7 @@ public class LogFacade {
 
     @LogMessageInfo(message = "Viewing logs is not supported for instances on nodes of type {0}.", level="INFO")
     public static final String LOG_VIEWING_NOT_SUPPORTED = "NCLS-LOGGING-00015";
+
+    @LogMessageInfo(message = "Unable to retrieve the log of instance {0}. The logs of instances on nodes of type {1} can only be viewed while the instance is running and reachable from the DAS. Cause: {2}", level="INFO")
+    public static final String INSTANCE_LOG_UNAVAILABLE = "NCLS-LOGGING-00016";
 }

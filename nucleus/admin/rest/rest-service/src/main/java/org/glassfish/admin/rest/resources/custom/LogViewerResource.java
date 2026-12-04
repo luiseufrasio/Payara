@@ -52,6 +52,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 
 
+import com.sun.enterprise.server.logging.logviewer.backend.InstanceLogUnavailableException;
 import com.sun.enterprise.server.logging.logviewer.backend.LogViewingNotSupportedException;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -144,6 +145,9 @@ public class LogViewerResource {
         } catch (LogViewingNotSupportedException logViewingNotSupportedException) {
             return Response.status(Response.Status.NOT_IMPLEMENTED)
                     .type("text/plain;charset=UTF-8").entity(logViewingNotSupportedException.getMessage()).build();
+        } catch (InstanceLogUnavailableException instanceLogUnavailableException) {
+            return Response.status(Response.Status.SERVICE_UNAVAILABLE)
+                    .type("text/plain;charset=UTF-8").entity(instanceLogUnavailableException.getMessage()).build();
         }
         initLargeText(new File(logLocation), false);
 

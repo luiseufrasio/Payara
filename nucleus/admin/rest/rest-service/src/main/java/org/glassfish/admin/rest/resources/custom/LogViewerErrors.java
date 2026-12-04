@@ -39,6 +39,7 @@
  */
 package org.glassfish.admin.rest.resources.custom;
 
+import com.sun.enterprise.server.logging.logviewer.backend.InstanceLogUnavailableException;
 import com.sun.enterprise.server.logging.logviewer.backend.LogViewingNotSupportedException;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
@@ -49,11 +50,19 @@ public final class LogViewerErrors {
     private LogViewerErrors() {}
 
     static Response notSupported(LogViewingNotSupportedException logViewingNotSupportedException) {
+        return failure(Response.Status.NOT_IMPLEMENTED, logViewingNotSupportedException.getMessage());
+    }
+
+    static Response unavailable(InstanceLogUnavailableException instanceLogUnavailableException) {
+        return failure(Response.Status.SERVICE_UNAVAILABLE, instanceLogUnavailableException.getMessage());
+    }
+
+    private static Response failure(Response.Status status, String message) {
         JsonObject json = Json.createObjectBuilder()
                 .add("exit_code", "FAILURE")
-                .add("message", logViewingNotSupportedException.getMessage())
+                .add("message", message)
                 .build();
-        return Response.status(Response.Status.NOT_IMPLEMENTED)
+        return Response.status(status)
                 .type(MediaType.APPLICATION_JSON).entity(json).build();
     }
 }

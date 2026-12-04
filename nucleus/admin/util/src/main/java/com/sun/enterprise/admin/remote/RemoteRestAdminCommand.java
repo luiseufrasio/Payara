@@ -146,6 +146,7 @@ public class RemoteRestAdminCommand extends AdminCommandEventBrokerImpl<GfSseInb
     private RestPayloadImpl.Outbound outboundPayload;
     private String              usage;
     private File                fileOutputDir;
+    private boolean             confineFileOutput = false;
     private StringBuilder       passwordOptions;
     private String              manpage;
     private String              cmduri;
@@ -543,6 +544,16 @@ public class RemoteRestAdminCommand extends AdminCommandEventBrokerImpl<GfSseInb
     }
 
     /**
+     * Reject any returned file that would be stored outside the file output
+     * directory. Use this when the files come from a less trusted source than
+     * the DAS, such as an instance.
+     * @param confine true to confine returned files to the file output directory
+     */
+    public void setConfineFileOutput(boolean confine) {
+        confineFileOutput = confine;
+    }
+
+    /**
      * Return a modifiable list of headers to be added to the request.
      * @return
      */
@@ -900,12 +911,13 @@ public class RemoteRestAdminCommand extends AdminCommandEventBrokerImpl<GfSseInb
                                 logger.log(Level.FINER, "---- END PAYLOAD ----");
                             }
                             /*
-                             * Unconfined: the DAS echoes back, as file-xfer-root,
+                             * Unconfined by default: the DAS echoes back, as file-xfer-root,
                              * local paths the user asked for (e.g. deploy --retrieve
                              * <dir>), which need not be under fileOutputDir.
                              */
-                            PayloadFilesManager downloadedFilesMgr =
-                                    PayloadFilesManager.Perm.unconfined(fileOutputDir, null, logger, null);
+                            PayloadFilesManager downloadedFilesMgr = confineFileOutput
+                                    ? new PayloadFilesManager.Perm(fileOutputDir, null, logger, null)
+                                    : PayloadFilesManager.Perm.unconfined(fileOutputDir, null, logger, null);
                             try {
                                 downloadedFilesMgr.processParts(inbound);
                             } catch (CommandException cex) {
